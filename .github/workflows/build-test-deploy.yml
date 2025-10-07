@@ -1,0 +1,13 @@
+name: Build Docker images
+
+on:
+    # push:
+    #     branches: [main]
+    workflow_dispatch:
+
+jobs:
+    provision_sq_vm:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Provision SonarQube
+              uses: ./github/workflows/sonarqube-setup.yml

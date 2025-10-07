@@ -1,0 +1,46 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - docker.io
+  - git
+  - python3-pip
+  - nginx
+
+runcmd:
+  # Docker setup
+  - systemctl start docker
+  - systemctl enable docker
+  - usermod -aG docker $USER
+
+  # Install Ansible
+  - pip3 install ansible
+
+  # Install Azure CLI
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+
+  # Login using managed identity
+  - az login --identity
+
+  # Login to ACR
+  - az acr login --name ${registry_name}
+
+  # Clone Ansible repo
+  - git clone ${ansible_repo_url} /opt/ansible
+
+  # Run frontend-specific Ansible playbook
+  - cd /opt/ansible && ansible-playbook -i localhost, -c local frontend.yml -e "tier=${tier} backend_url=http://${not_sure_yet}"
+
+  # Enable ansible-pull timer
+  - systemctl enable ansible-pull.timer
+  - systemctl start ansible-pull.timer
+
+write_files:
+  - path: /etc/environment
+    permissions: "0644"
+    content: |
+      TIER=${tier}
+      BACKEND_URL=http://${not_sure_yet}
+    append: true
